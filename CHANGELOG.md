@@ -1,8 +1,19 @@
 ## Unreleased
 
+## 0.7.0 (2026-12-10)
+
 ### Breaking
 
-- remove `fftloggin.cosmology` and `double_spherical_bessel_plan`
+- remove `fftloggin.cosmology` and `double_spherical_bessel_plan` (#111)
+
+### Feat
+
+- add discrete Mellin transforms and integrate FFTLog (#104)
+- add `Padding.fast` for XLA-friendly FFT lengths (#98)
+
+### Docs
+
+- explain FFTLog through Mellin transforms (#101)
 
 ## 0.5.0 (2026-09-23)
 
