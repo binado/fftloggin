@@ -274,7 +274,8 @@ def product_plan(
             first_bias=-0.25, second_bias=0.5, max_offset=m,
         )
 
-    Band of ``chi * integral(a(k) * j_ell(k*chi) * j_ell''(k*chi'), k)``::
+    Band of ``chi * integral(a(k) * j_ell(k*chi) * j_ell''(k*chi'), k)``
+    for integer ``ell >= 2``::
 
         import sympy as sp
         from fftloggin import SphericalBesselJKernel, plan, product_plan
@@ -285,8 +286,8 @@ def product_plan(
         s = sp.Symbol("s")
         z = s - 2
         mellin_formula = sp.sqrt(sp.pi) * 2**(z-2) * sp.gamma((ell+z)/2) / sp.gamma((ell+3-z)/2)
-        derivative = from_mellin((s-1)*(s-2)*mellin_formula, s, strip=(2-ell, 4))()
-        p2 = plan(derivative, n, dlog=dlog, bias=1.5)
+        derivative = from_mellin((s-1)*(s-2)*mellin_formula, s, strip=(2-ell, 2))()
+        p2 = plan(derivative, n, dlog=dlog, bias=0.5)
         band = forward(a, product_plan(p1, p2, max_offset=m))
     """
     if max_offset < 0:

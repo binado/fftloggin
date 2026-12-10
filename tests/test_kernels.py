@@ -83,7 +83,7 @@ def test_kernel_values_match_scipy(x64, kind, parameter, s):
         expected = _spherical_reference(parameter, s)
 
     assert got.shape == np.asarray(s).shape
-    assert jnp.iscomplexobj(got)
+    assert jnp.iscomplexobj(got) == np.iscomplexobj(s)
     assert_allclose(got, expected, rtol=VALUE_RTOL, atol=VALUE_ATOL)
 
 
@@ -224,7 +224,7 @@ def test_bessel_grad_with_respect_to_argument_matches_scipy(x64):
     expected = _bessel_reference(mu, s) * (
         np.log(2) + (scipy_digamma(np.asarray(a)) + scipy_digamma(np.asarray(b))) / 2
     )
-    got = jax.grad(lambda x: jnp.real(BesselJKernel(mu)(x)))(s)
+    got = jax.grad(BesselJKernel(mu))(s)
     assert_allclose(got, expected, rtol=VALUE_RTOL, atol=VALUE_ATOL)
 
 
@@ -242,12 +242,16 @@ def test_bessel_complex_parameter_grad_matches_scipy(x64):
     assert_allclose(got, expected, rtol=VALUE_RTOL, atol=VALUE_ATOL)
 
 
-def test_spherical_parameter_grad_matches_scipy_difference(x64):
+@pytest.mark.parametrize("s", [0.8, 0.8 + 0.3j])
+def test_spherical_parameter_grad_matches_scipy_difference(x64, s):
     ell = 1.0
-    s = 0.8 + 0.3j
-    got = jax.grad(lambda parameter: jnp.real(SphericalBesselJKernel(parameter)(s)))(
-        ell
+    evaluate = lambda parameter: SphericalBesselJKernel(parameter)(s)
+    loss = (
+        evaluate
+        if isinstance(s, float)
+        else lambda parameter: jnp.real(evaluate(parameter))
     )
+    got = jax.grad(loss)(ell)
     expected = _centered_difference(
         lambda parameter: _spherical_reference(parameter, s), ell
     )

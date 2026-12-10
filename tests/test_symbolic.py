@@ -11,7 +11,7 @@ import pytest
 import sympy as sp
 from mellin_helpers import bessel_factory, bessel_kernel
 from numpy.testing import assert_allclose
-from scipy.special import loggamma
+from scipy.special import gamma, loggamma, rgamma
 
 from fftloggin import (
     BesselJKernel,
@@ -154,6 +154,25 @@ def test_integer_gamma_powers(x64, symbols, power):
     z = 0.8 + 2000j
     expected = np.exp(power * (loggamma(z / 2) - loggamma((2 - z) / 2)))
     assert_allclose(factory()(z), expected, rtol=1e-10)
+
+
+def test_reciprocal_gamma_zero_in_convergence_strip(x64):
+    factory = from_expression(
+        t ** sp.Rational(3, 4) * besselj(-sp.Rational(3, 4), t), t, s
+    )
+    kernel = factory()
+    points = jnp.array([0.45, 0.5, 0.55])
+    z = np.asarray(points)
+    expected = 2 ** (z - 0.25) * gamma(z / 2) * rgamma(0.25 - z / 2)
+
+    assert kernel.is_in_domain(points)
+    assert_allclose(jax.jit(jax.vmap(kernel))(points), expected, rtol=1e-11)
+    slope = jax.grad(lambda z: jnp.real(kernel(z)))(0.5)
+    assert_allclose(slope, -0.5 * 2**0.25 * gamma(0.25), rtol=1e-11)
+
+    p = plan(kernel, 8, dlog=0.1, bias=-0.5)
+    assert np.isfinite(p.coeffs).all()
+    assert p.coeffs[0] == 0
 
 
 @pytest.mark.parametrize(

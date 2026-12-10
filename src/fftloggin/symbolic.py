@@ -59,14 +59,42 @@ def spherical_besselj(order: _SympyInput, argument: _SympyInput) -> sp.Expr:
 
 
 def _gamma(z: jax.typing.ArrayLike) -> jax.Array:
-    return jnp.exp(_loggamma(jnp.asarray(z)))
+    return jnp.exp(_complex_loggamma(z))
 
 
 def _complex_loggamma(z: jax.typing.ArrayLike) -> jax.Array:
-    return _loggamma(jnp.asarray(z))
+    return _loggamma(jnp.asarray(z) + 0j)
+
+
+def _gamma_product(*factors: tuple[jax.typing.ArrayLike, int]) -> jax.Array:
+    """Combine gamma powers in log space, factoring out reciprocal zeros."""
+    log_scale = jnp.asarray(0.0)
+    multiplier = jnp.asarray(1.0)
+    for argument, power in factors:
+        z = jnp.asarray(argument) + 0j
+        if power > 0:
+            log_scale = log_scale + power * _loggamma(z)
+            continue
+
+        # Near a pole use 1/Gamma(z) = Gamma(1-z) * sin(pi*z) / pi.
+        # Keeping the sine outside the logarithm preserves its zero and slope.
+        nearest = jnp.round(z.real)
+        offset = z - nearest
+        near_pole = (nearest <= 0) & (jnp.abs(offset) < 0.25)
+        log_gamma = _loggamma(jnp.where(near_pole, 1 - z, z))
+        log_reciprocal = jnp.where(near_pole, log_gamma - jnp.log(jnp.pi), -log_gamma)
+        parity = jnp.where(nearest % 2 == 0, 1, -1)
+        sine = parity * jnp.sin(jnp.pi * jnp.where(near_pole, offset, 0))
+        multiplier = multiplier * jnp.where(near_pole, sine, 1) ** (-power)
+        log_scale = log_scale + (-power) * log_reciprocal
+    return multiplier * jnp.exp(log_scale)
+
+
+_GammaProduct = cast(Callable[..., sp.Expr], sp.Function("_gamma_product"))
 
 
 _FUNCTIONS: dict[str, Callable[..., jax.typing.ArrayLike]] = {
+    "_gamma_product": _gamma_product,
     "gamma": _gamma,
     "loggamma": _complex_loggamma,
     "conjugate": jnp.conj,
@@ -83,16 +111,17 @@ def _log_products(expression: sp.Basic) -> sp.Basic:
         return expression
     if isinstance(expression, (sp.Mul, sp.Pow)) or expression.func == sp.gamma:
         factors = sp.Mul.make_args(cast(sp.Expr, expression))
-        logs, rest = [], []
+        gamma_factors, rest = [], []
         for factor in factors:
             base, exponent = factor.as_base_exp()
             if base.func == sp.gamma and isinstance(exponent, sp.Integer):
-                logs.append(exponent * sp.loggamma(base.args[0]))
+                gamma_factors.append(sp.Tuple(_log_products(base.args[0]), exponent))
             else:
                 rest.append(factor)
-        if logs:
-            return sp.Mul(*(cast(sp.Expr, _log_products(a)) for a in rest)) * sp.exp(
-                sp.Add(*logs)
+        if gamma_factors:
+            return sp.Mul(
+                *(cast(sp.Expr, _log_products(a)) for a in rest),
+                _GammaProduct(*gamma_factors),
             )
     return expression.func(*(_log_products(a) for a in expression.args))
 

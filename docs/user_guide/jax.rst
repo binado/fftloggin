@@ -125,12 +125,10 @@ cannot be reverse-differentiated at complex arguments.
 
 .. note::
 
-   The built-in Bessel kernels return complex values even for real Mellin
-   arguments. Gamma functions in generated symbolic kernels also use complex
-   arithmetic. By default, ``jax.grad`` requires a real scalar output;
-   complex inputs and intermediate values are supported. For a real loss,
-   choose the desired real quantity explicitly, for example
-   ``jax.grad(lambda mu: jnp.real(BesselJKernel(mu)(0.8)))(0.5)``.
+   Gamma functions in generated symbolic kernels use complex arithmetic.
+   For a complex-valued kernel, choose a real quantity explicitly when using
+   ``jax.grad``, for example
+   ``jax.grad(lambda mu: jnp.real(BesselJKernel(mu)(0.8 + 0.3j)))(0.5)``.
 
    To retain both components of a kernel derivative with respect to a real
    parameter, use ``jax.jvp`` with a unit tangent:

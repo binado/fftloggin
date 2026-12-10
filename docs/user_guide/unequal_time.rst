@@ -137,7 +137,8 @@ Other kernels
 Nothing in the construction is specific to :math:`j_\ell`.
 :func:`~fftloggin.fftlog.product_plan` combines any two single-kernel plans
 built on the same grid, for example a spherical Bessel function and its
-second derivative for redshift-space distortions:
+second derivative for redshift-space distortions with integer
+:math:`\ell \ge 2`:
 
 .. code-block:: python
 
@@ -150,8 +151,8 @@ second derivative for redshift-space distortions:
    s = sp.Symbol("s")
    z = s - 2
    mellin_formula = sp.sqrt(sp.pi) * 2**(z-2) * sp.gamma((ell+z)/2) / sp.gamma((ell+3-z)/2)
-   derivative = from_mellin((s-1)*(s-2)*mellin_formula, s, strip=(2-ell, 4))()
-   p2 = plan(derivative, n, dlog=dlog, bias=1.5)
+   derivative = from_mellin((s-1)*(s-2)*mellin_formula, s, strip=(2-ell, 2))()
+   p2 = plan(derivative, n, dlog=dlog, bias=0.5)
    pp = product_plan(p1, p2, max_offset=M)
 
 :func:`~fftloggin.cosmology.double_spherical_bessel_plan` is the special
@@ -160,8 +161,9 @@ pair:
 
 - Each plan's :math:`1 + q` must lie in its own kernel's strip, and the bias
   seen by :math:`a(k)` is the sum of the two biases plus one.
-  The explicit derivative identity above shifts the strip up by two, so
-  pairs of derivatives at low :math:`\ell` need carefully chosen biases.
+  For :math:`\ell \ge 2`, the second derivative raises the lower bound by
+  two. Its oscillatory tail still decays as :math:`1/t`, so the upper
+  bound remains two.
 - The integral :math:`\int dk\, a(k) K_1(k\chi) K_2(k\chi')` is no longer
   symmetric in :math:`\chi \leftrightarrow \chi'`. Including the
   prefactor :math:`\chi` of :math:`K`, the plan for :math:`(K_2, K_1)`
