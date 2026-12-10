@@ -17,7 +17,6 @@ if _os.environ.get("FFTLOGGIN_RUNTIME_TYPECHECK") == "1":
 
     _typecheck_import_context = _install_import_hook(
         [
-            "fftloggin.cosmology",
             "fftloggin.fftlog",
             "fftloggin.grids",
             "fftloggin.kernels",
@@ -27,7 +26,7 @@ if _os.environ.get("FFTLOGGIN_RUNTIME_TYPECHECK") == "1":
     )
 
 with _typecheck_import_context:
-    from . import cosmology, kernels, mellin
+    from . import kernels, mellin
     from .exceptions import ArgumentOutOfDomainError, DomainCheckWarning
     from .fftlog import (
         Plan,
@@ -71,7 +70,6 @@ __all__ = (
     "SphericalBesselJKernel",
     "Transform",
     "TransformedKernel",
-    "cosmology",
     "fast_size",
     "forward",
     "get_array_center",

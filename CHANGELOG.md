@@ -1,3 +1,9 @@
+## Unreleased
+
+### Breaking
+
+- remove `fftloggin.cosmology` and `double_spherical_bessel_plan`
+
 ## 0.5.0 (2026-09-23)
 
 ### Breaking

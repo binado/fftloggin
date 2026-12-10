@@ -4,7 +4,7 @@ User guide
 Start with the Mellin-transform interpretation of FFTLog, then follow
 Hamilton's presentation of the algorithm. The remaining guides explain how
 ``fftloggin`` exposes each part of it, and the tutorials put everything
-together on real cosmology problems.
+together on a real cosmology problem.
 
 - :doc:`mellin`: the Mellin transform, its computation with FFTs, and the
   kernel-integral identity behind FFTLog.
@@ -16,12 +16,8 @@ together on real cosmology problems.
 - :doc:`jax`: compiling, batching, and differentiating transforms.
 - :doc:`batching`: mapping transforms over arrays, kernels, or both with
   ``jax.vmap``.
-- :doc:`unequal_time`: double spherical Bessel integrals for angular power
-  spectra beyond Limber.
 - :doc:`tutorial`: the matter correlation function from a CAMB power
   spectrum.
-- :doc:`tutorial_cl`: angular power spectra beyond Limber, checked against
-  CAMB.
 
 .. toctree::
    :maxdepth: 1
@@ -33,6 +29,4 @@ together on real cosmology problems.
    kernels
    jax
    batching
-   unequal_time
    tutorial
-   tutorial_cl
