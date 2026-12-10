@@ -409,6 +409,12 @@ def from_expression(
             "SymPy could not resolve the Mellin transform; use from_mellin"
         )
     formula, inferred, conditions = result
+    # SymPy can factor a transform as a gamma ratio times a sum of gamma
+    # products, which under- and overflow separately at large |Im s|.
+    # Distributing lets equal gammas cancel within each term. Other formulas
+    # are left alone: splitting e.g. (1 - s) / sin(pi*s) loses stability.
+    if any(total.has(sp.gamma) for total in formula.atoms(sp.Add)):
+        formula = sp.expand_mul(formula)
     return from_mellin(
         formula,
         s,

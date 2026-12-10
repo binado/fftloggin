@@ -176,6 +176,53 @@ def test_reciprocal_gamma_zero_in_convergence_strip(x64):
 
 
 @pytest.mark.parametrize(
+    "expression, orders, bias",
+    [
+        (diff(spherical_besselj(2, t), t, 2), {}, 0.5),
+        # A symbolic order makes SymPy return a factored sum of gamma products.
+        (diff(besselj(sp.Symbol("mu"), t), t), {"mu": 0.2}, 0.2),
+        # No gamma functions: must not be rewritten into unstable terms.
+        ((1 + t) ** -2, {}, -0.5),
+    ],
+)
+def test_from_expression_coefficients_up_to_nyquist_are_finite(
+    expression, orders, bias
+):
+    parameters = tuple(sp.Symbol(name) for name in orders)
+    kernel = from_expression(expression, t, s, parameters=parameters)(**orders)
+
+    p = plan(kernel, 4096, dlog=0.005, bias=bias)
+
+    assert np.isfinite(p.coeffs).all()
+
+
+@pytest.mark.parametrize(
+    "expression, orders, reference",
+    [
+        (
+            diff(spherical_besselj(2, t), t, 2),
+            {},
+            lambda z: (z - 1) * (z - 2) * SphericalBesselJKernel(2)(z - 2),
+        ),
+        (
+            diff(besselj(sp.Symbol("mu"), t), t),
+            {"mu": 0.2},
+            lambda z: -(z - 1) * BesselJKernel(0.2)(z - 1),
+        ),
+    ],
+)
+def test_from_expression_derivative_matches_mellin_identity(
+    x64, expression, orders, reference
+):
+    parameters = tuple(sp.Symbol(name) for name in orders)
+    kernel = from_expression(expression, t, s, parameters=parameters)(**orders)
+    # 1.2 is where gamma poles of the second case cancel.
+    points = jnp.array([1.2, 1.2 + 5j, 1.2 + 80j, 1.2 + 600j])
+
+    assert_allclose(kernel(points), reference(points), rtol=1e-10)
+
+
+@pytest.mark.parametrize(
     "formula",
     [lambda s: sp.log(sp.gamma(s)), lambda s: sp.gamma(s) ** sp.Rational(1, 2)],
 )
