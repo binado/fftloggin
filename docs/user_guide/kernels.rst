@@ -268,7 +268,7 @@ JAX pytree with its numeric parameters as data fields:
        def domain(self):
            return jnp.asarray(0.0), jnp.asarray(jnp.inf)
 
-        def __call__(self, s: ArrayLike) -> jax.Array:
+       def __call__(self, s: ArrayLike) -> jax.Array:
            s = jnp.asarray(s)
            return jnp.exp(loggamma(s) - s * jnp.log(self.rate))
 

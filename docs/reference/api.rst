@@ -42,5 +42,9 @@ Exceptions and warnings
 Optional SymPy kernel generation
 --------------------------------
 
+``fftloggin.symbolic.besselj`` and ``fftloggin.symbolic.diff`` are aliases of
+``sympy.besselj`` and ``sympy.diff``.
+
 .. automodule:: fftloggin.symbolic
    :members:
+   :exclude-members: besselj, diff
